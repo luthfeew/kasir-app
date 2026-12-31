@@ -18,6 +18,11 @@ class Produk extends Model
         'harga_jual',
         'harga_pelanggan',
         'satuan',
+        'stok_minimum',
+    ];
+
+    protected $casts = [
+        'stok_minimum' => 'integer',
     ];
 
     // produk punya satu kategori

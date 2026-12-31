@@ -2,22 +2,21 @@
 
 namespace Database\Factories;
 
+use App\Models\Inventaris;
+use App\Models\Produk;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Inventaris>
+ * @extends Factory<Inventaris>
  */
 class InventarisFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
-            //
+            'produk_id' => Produk::factory(),
+            'transaksi_id' => null,
+            'stok' => $this->faker->numberBetween(1, 100),
         ];
     }
 }

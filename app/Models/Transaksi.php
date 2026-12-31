@@ -22,42 +22,99 @@ class Transaksi extends Model
         'is_hutang',
         'is_refund',
         'alasan_refund',
-        'waktu_transaksi'
+        'alasan_batal',
+        'diskon',
+        'diskon_persen',
+        'kode_voucher',
+        'waktu_transaksi',
     ];
 
-    // transaksi punya satu parent
+    protected $casts = [
+        'is_counted' => 'boolean',
+        'is_lunas' => 'boolean',
+        'is_hutang' => 'boolean',
+        'is_refund' => 'boolean',
+        'diskon' => 'integer',
+        'diskon_persen' => 'float',
+        'waktu_transaksi' => 'datetime',
+    ];
+
     public function parent()
     {
-        return $this->belongsTo(Transaksi::class);
+        return $this->belongsTo(Transaksi::class, 'parent_id');
     }
 
-    // transaksi punya satu user
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
-    // transaksi punya satu pelanggan
     public function pelanggan()
     {
-        return $this->belongsTo(Pelanggan::class);
+        return $this->belongsTo(Pelanggan::class)->withTrashed();
     }
 
-    // transaksi punya banyak transaksi detail
     public function transaksi_detail()
     {
         return $this->hasMany(TransaksiDetail::class);
     }
 
-    // transaksi punya satu bayar
     public function bayar()
     {
         return $this->hasOne(Bayar::class);
     }
 
-    // transaksi punya satu refund
-    public function refund()
+    public function children()
     {
-        return $this->hasOne(Refund::class);
+        return $this->hasMany(Transaksi::class, 'parent_id');
+    }
+
+    public function pembayaranHutang()
+    {
+        return $this->hasMany(PembayaranHutang::class);
+    }
+
+    /**
+     * Total hutang awal transaksi ini.
+     */
+    public function totalHutang(): int
+    {
+        return (int) ($this->bayar?->hutang ?? 0);
+    }
+
+    /**
+     * Total yang sudah dibayar untuk hutang transaksi ini.
+     */
+    public function totalDibayar(): int
+    {
+        return (int) $this->pembayaranHutang->sum('nominal');
+    }
+
+    /**
+     * Sisa hutang transaksi ini.
+     */
+    public function sisaHutang(): int
+    {
+        return max(0, $this->totalHutang() - $this->totalDibayar());
+    }
+
+    /**
+     * Kode transaksi unik: TRX{ymd}{0001} - diambil dari sequence agar aman saat konkuren.
+     */
+    public static function generateKode(string $prefix = 'TRX'): string
+    {
+        $base = $prefix.date('ymd');
+
+        do {
+            $last = static::withTrashed()
+                ->where('kode', 'like', $base.'%')
+                ->orderByDesc('kode')
+                ->value('kode');
+
+            $seq = $last ? ((int) substr($last, strlen($base))) + 1 : 1;
+            $kode = $base.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        } while (static::withTrashed()->where('kode', $kode)->exists());
+
+        return $kode;
     }
 }

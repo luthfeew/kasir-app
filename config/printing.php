@@ -1,82 +1,60 @@
 <?php
 
+$driver = env('PRINT_DRIVER');
+if ($driver === null) {
+    $driver = env('PRINT_ENABLED', false) ? 'escpos' : 'browser';
+}
+
+$paperWidth = (int) env('PRINT_PAPER_WIDTH', 58);
+$defaultLineLength = $paperWidth >= 80 ? 48 : 32;
+
+$parseLines = function ($value, array $default) {
+    if ($value === null || $value === '') {
+        return $default;
+    }
+
+    $lines = array_values(array_filter(array_map('trim', explode('|', (string) $value)), fn ($l) => $l !== ''));
+
+    return $lines ?: $default;
+};
+
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Driver
-    |--------------------------------------------------------------------------
-    |
-    | Supported: `printnode`, `cups`
-    |
-    */
-    'driver' => env('PRINTING_DRIVER', 'printnode'),
 
     /*
     |--------------------------------------------------------------------------
-    | Drivers
+    | Printer Struk
     |--------------------------------------------------------------------------
     |
-    | Configuration for each driver.
-    |
-    */
-    'drivers' => [
-        'printnode' => [
-            'key' => env('PRINT_NODE_API_KEY'),
-        ],
-        'cups' => [
-            'ip' => env('CUPS_SERVER_IP'),
-            'username' => env('CUPS_SERVER_USERNAME'),
-            'password' => env('CUPS_SERVER_PASSWORD'),
-            'port' => env('CUPS_SERVER_PORT', 631),
-        ],
-
-        /*
-         * Add your custom drivers here:
-         *
-         * 'custom' => [
-         *      'driver' => 'custom_driver',
-         *      // other config for your custom driver
-         * ],
-         */
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Default Printer Id
-    |--------------------------------------------------------------------------
-    |
-    | If you know the id of a default printer you want to use, enter it here.
+    | driver:
+    | - browser  : struk dicetak lewat halaman struk + dialog print browser
+    |              (paling mudah, cocok untuk printer apa pun yang terpasang di OS)
+    | - escpos   : cetak langsung ke printer thermal (Windows shared queue /
+    |              printer jaringan port 9100) via mike42/escpos-php
+    | - disabled : tidak mencetak apa-apa
     |
     */
-    'default_printer_id' => null,
 
-    /*
-    |--------------------------------------------------------------------------
-    | Receipt Printer Options
-    |--------------------------------------------------------------------------
-    |
-    */
-    'receipts' => [
-        /*
-         * How many characters fit across a single line on the receipt paper.
-         * Adjust according to your needs.
-         */
-        'line_character_length' => 32,
+    'driver' => $driver,
 
-        /*
-         * The width of the print area in dots.
-         * Adjust according to your needs.
-         */
-        'print_width' => 550,
+    'connection' => env('PRINT_CONNECTION', 'windows'), // windows | network
 
-        /*
-         * The height (in dots) barcodes should be printed normally.
-         */
-        'barcode_height' => 64,
+    'printer_name' => env('PRINT_PRINTER_NAME', 'test'),
 
-        /*
-         * The width (magnification) each barcode should be printed in normally.
-         */
-        'barcode_width' => 2,
-    ],
+    'host' => env('PRINT_HOST', '127.0.0.1'),
+
+    'port' => (int) env('PRINT_PORT', 9100),
+
+    'paper_width' => $paperWidth, // 58 | 80 (mm)
+
+    'line_character_length' => (int) env('PRINT_LINE_LENGTH', $defaultLineLength),
+
+    'header_lines' => $parseLines(env('PRINT_HEADER_LINES'), ['Toko SiMas', 'Jl. Toyareka Raya']),
+
+    'footer_lines' => $parseLines(env('PRINT_FOOTER_LINES'), ['Terima kasih telah berbelanja', 'Insya Allah Penuh Berkah']),
+
+    'cut' => (bool) env('PRINT_CUT', true),
+
+    // Kompatibilitas dengan konfigurasi lama
+    'enabled' => (bool) env('PRINT_ENABLED', $driver === 'escpos'),
+
 ];

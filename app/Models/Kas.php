@@ -11,16 +11,25 @@ class Kas extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'user_id',
+        'sesi_id',
         'nama_transaksi',
         'nominal',
         'jenis',
         'catatan',
-        'user_id',
     ];
 
-    // kas punya satu user
+    protected $casts = [
+        'nominal' => 'integer',
+    ];
+
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
+    }
+
+    public function sesi()
+    {
+        return $this->belongsTo(Sesi::class);
     }
 }

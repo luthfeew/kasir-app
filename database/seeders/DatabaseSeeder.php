@@ -2,28 +2,68 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Inventaris;
+use App\Models\Pelanggan;
+use App\Models\Produk;
+use App\Models\ProdukKategori;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        \App\Models\User::factory()->create([
-            'nama' => 'Test Admin',
-            'username' => 'admin',
-            'password' => Hash::make('123456'),
-            'role' => 'admin',
-        ]);
+        User::updateOrCreate(
+            ['username' => 'admin'],
+            [
+                'nama' => 'Owner',
+                'alamat' => '-',
+                'telepon' => '-',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+            ]
+        );
 
-        // DEBUGGING ONLY
-        \App\Models\User::factory(9)->create();
-        // $this->call(ProdukKategoriSeeder::class);
-        // \App\Models\Produk::factory(100)->create();
-        // $this->call(ProdukGrosirSeeder::class);
+        User::updateOrCreate(
+            ['username' => 'kasir'],
+            [
+                'nama' => 'Kasir',
+                'alamat' => '-',
+                'telepon' => '-',
+                'password' => Hash::make('password'),
+                'role' => 'kasir',
+            ]
+        );
+
+        if (ProdukKategori::count() === 0) {
+            $this->call(ProdukKategoriSeeder::class);
+        }
+
+        if (Pelanggan::count() === 0) {
+            Pelanggan::create([
+                'nama' => 'Pelanggan Umum',
+                'alamat' => '-',
+                'telepon' => '-',
+            ]);
+        }
+
+        if (Produk::count() === 0) {
+            $kategori = ProdukKategori::first();
+            $produk = Produk::create([
+                'produk_kategori_id' => $kategori?->id,
+                'nama' => 'Contoh Produk',
+                'sku' => 'SKU-001',
+                'harga_beli' => 8000,
+                'harga_jual' => 10000,
+                'harga_pelanggan' => 9500,
+                'satuan' => 'pcs',
+            ]);
+
+            Inventaris::create([
+                'produk_id' => $produk->id,
+                'stok' => 50,
+            ]);
+        }
     }
 }

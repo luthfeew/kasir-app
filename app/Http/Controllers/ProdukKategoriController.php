@@ -2,104 +2,105 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\ProdukKategori;
-use App\Models\Produk;
+use App\Support\Audit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProdukKategoriController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): Response
     {
-        $data = ProdukKategori::all();
-        return view('gudang.kategori.index', compact('data'));
+        $data = ProdukKategori::withCount('produk')
+            ->orderBy('urutan')
+            ->get()
+            ->map(fn ($k) => [
+                'id' => $k->id,
+                'urutan' => (int) $k->urutan,
+                'nama' => $k->nama,
+                'jumlah_produk' => $k->produk_count,
+            ]);
+
+        return Inertia::render('Gudang/Kategori/Index', [
+            'data' => $data,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): Response
     {
-        return view('gudang.kategori.create');
+        return Inertia::render('Gudang/Kategori/Form', [
+            'kategori' => null,
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate(
-            [
-                'nama' => 'required|unique:produk_kategoris,nama',
-                'urutan' => 'required|numeric',
-            ],
-            [
-                'nama.required' => 'Nama kategori harus diisi',
-                'nama.unique' => 'Nama kategori sudah ada',
-                'urutan.required' => 'Urutan kategori harus diisi',
-                'urutan.numeric' => 'Urutan kategori harus berupa angka',
-            ]
-        );
+        $request->validate([
+            'nama' => 'required|unique:produk_kategoris,nama',
+            'urutan' => 'required|numeric',
+        ], $this->pesanError());
 
-        ProdukKategori::create($request->all());
+        $kategori = ProdukKategori::create($request->only('nama', 'urutan'));
+        Audit::log('kategori.tambah', "Menambah kategori {$kategori->nama}", $kategori);
 
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil ditambahkan');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(string $id): void
     {
-        //
+        abort(404);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(int $id): Response
     {
-        $data = ProdukKategori::findOrFail($id);
-        return view('gudang.kategori.edit', compact('data'));
-    }
+        $kategori = ProdukKategori::findOrFail($id);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        $request->validate(
-            [
-                'nama' => 'required|unique:produk_kategoris,nama,' . $id,
-                'urutan' => 'required|numeric',
+        return Inertia::render('Gudang/Kategori/Form', [
+            'kategori' => [
+                'id' => $kategori->id,
+                'nama' => $kategori->nama,
+                'urutan' => (int) $kategori->urutan,
             ],
-            [
-                'nama.required' => 'Nama kategori harus diisi',
-                'nama.unique' => 'Nama kategori sudah ada',
-                'urutan.required' => 'Urutan kategori harus diisi',
-                'urutan.numeric' => 'Urutan kategori harus berupa angka',
-            ]
-        );
+        ]);
+    }
 
-        ProdukKategori::findOrFail($id)->update($request->all());
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $request->validate([
+            'nama' => 'required|unique:produk_kategoris,nama,'.$id,
+            'urutan' => 'required|numeric',
+        ], $this->pesanError());
+
+        $kategori = ProdukKategori::findOrFail($id);
+        $kategori->update($request->only('nama', 'urutan'));
+        Audit::log('kategori.update', "Mengubah kategori {$kategori->nama}", $kategori);
 
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil diupdate');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(int $id): RedirectResponse
     {
-        // $produk = Produk::where('produk_kategori_id', $id)->first();
-        // if ($produk) {
-        //     return redirect()->route('kategori.index')->with('danger', 'Kategori tidak bisa dihapus karena masih digunakan');
-        // }
+        $kategori = ProdukKategori::findOrFail($id);
 
-        ProdukKategori::findOrFail($id)->forceDelete();
+        if ($kategori->produk()->exists()) {
+            return redirect()->route('kategori.index')->with('error', 'Kategori tidak bisa dihapus karena masih digunakan');
+        }
+
+        Audit::log('kategori.hapus', "Menghapus kategori {$kategori->nama}", $kategori);
+        $kategori->forceDelete();
 
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil dihapus');
+    }
+
+    private function pesanError(): array
+    {
+        return [
+            'nama.required' => 'Nama kategori harus diisi',
+            'nama.unique' => 'Nama kategori sudah ada',
+            'urutan.required' => 'Urutan kategori harus diisi',
+            'urutan.numeric' => 'Urutan kategori harus berupa angka',
+        ];
     }
 }

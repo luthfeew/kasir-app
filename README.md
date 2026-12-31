@@ -1,66 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kasir SiMas — Aplikasi Kasir Toko
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Selamat datang! Dokumen ini menjelaskan apa itu aplikasi Kasir SiMas, siapa saja penggunanya, dan ke mana harus membaca selanjutnya. Semua panduan di sini ditulis dengan bahasa sederhana agar mudah diikuti walaupun belum terbiasa dengan istilah teknis.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Apa itu Kasir SiMas?
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Kasir SiMas adalah **aplikasi kasir (Point of Sale)** berbasis web untuk toko. Dari satu browser, karyawan bisa:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Mencatat penjualan (tunai, QRIS, transfer, campuran, atau hutang)
+- Mencetak struk belanja untuk pembeli
+- Menagih dan melacak hutang pelanggan
+- Mengelola produk, kategori, harga grosir, harga khusus pelanggan, dan stok
+- Membuka dan menutup kasir setiap shift dengan rekap uang laci
+- Melihat laporan penjualan, produk terlaris, kas, dan hutang
+- Mencatat siapa mengubah atau menghapus data apa (Audit Log)
 
-## Learning Laravel
+Aplikasi ini dijalankan di komputer/server toko (misalnya laptop kasir atau mini PC) dan diakses lewat browser seperti Chrome atau Edge. Semua data tersimpan di database **PostgreSQL**.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Daftar Panduan
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Dokumen | Untuk siapa | Isi |
+|---|---|---|
+| [README.md](README.md) | Semua | Ringkasan dan pintu masuk |
+| [docs/PANDUAN-PENGGUNA.md](docs/PANDUAN-PENGGUNA.md) | Owner, kasir, admin toko | Cara pakai sehari-hari: login, buka kasir, jualan, bayar, cetak struk, hutang, refund, stok, laporan, pengaturan |
+| [docs/PANDUAN-INSTALASI.md](docs/PANDUAN-INSTALASI.md) | Teknisi / yang memasang | Cara memasang dari nol, konfigurasi `.env`, menjalankan di jaringan toko, memperbarui, troubleshooting |
+| [docs/PRINTER.md](docs/PRINTER.md) | Teknisi / pemilik printer | Memilih printer thermal, mode cetak browser (paling mudah), auto-print ESC/POS, tes printer |
+| [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md) | Developer / pengelola berikutnya | Struktur kode, database, rumus laporan, keamanan, testing, backup, CI |
+| [docs/FAQ.md](docs/FAQ.md) | Semua | Pertanyaan dan masalah yang sering muncul |
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+## Ringkasan Cepat (untuk yang terburu-buru)
 
-### Premium Partners
+### Akun awal setelah instalasi
+- `admin` / `password` - pemilik toko (lihat semua menu)
+- `kasir` / `password` - kasir (kasir, penjualan, profil)
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+Role **Manager** dapat dibuat dari menu **User**; manager bisa membuka Penjualan & Laporan (tanpa Audit Log, Gudang, User, Pengaturan).
 
-## Contributing
+**Penting:** segera ganti password setelah login pertama lewat menu **Profil & Password**.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Alur harian paling singkat
+1. Login → klik **Buka Kasir** → isi modal awal (uang di laci) → Simpan
+2. Klik menu **Kasir** → cari produk → klik produk untuk menambah ke keranjang
+3. Pilih pelanggan bila perlu → klik **Bayar** → pilih metode → masukkan uang → Bayar
+4. Struk otomatis terbuka di tab baru → pilih printer lalu Print
+5. Selesai jualan → menu **Tutup Kasir** → catat kas keluar/masuk bila ada → hitung uang laci → isi **Saldo Akhir Aktual** → Simpan & Tutup Kasir
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Fitur Utama
 
-## Security Vulnerabilities
+- **Kasir cepat**: cari produk dengan nama/SKU, filter kategori, tambah qty, harga pelanggan & harga grosir otomatis, pintasan keyboard (`/`, `Enter`, `F2`, `Esc`), pencarian pelanggan cepat
+- **Beberapa metode bayar**: Tunai (dengan kembalian/hutang), QRIS, Transfer, atau Split (gabungan beberapa metode, termasuk non-tunai + tunai 0 untuk hutang)
+- **Diskon & voucher**: diskon persen manual atau kode voucher dengan minimal belanja & masa berlaku; tercatat di struk, detail transaksi, dan laporan
+- **Hutang pelanggan**: halaman pelunasan tersendiri, pembayaran sebagian, riwayat, dan bukti pelunasan
+- **Refund**: per item, hanya untuk transaksi lunas, dengan metode refund dan riwayat
+- **Transaksi pending**: simpan pesanan yang belum dibayar lalu lanjutkan kapan saja; batalkan dengan alasan
+- **Stok aman**: stok tersedia otomatis dikurangi item di transaksi lain yang masih terbuka, peringatan stok menipis, stock opname, label harga + barcode produk
+- **Laporan lengkap**: ringkasan penjualan (grafik & tabel, perbandingan dengan kemarin di dashboard), top report, laporan hutang dengan umur piutang dan pengingat WhatsApp, tutup kasir, kas kasir, audit log; Export CSV dan Cetak/PDF via browser
+- **Tiga peran**: Owner (semua menu), Manager (Penjualan + Laporan), Kasir (kasir, penjualan sendiri, profil)
+- **Pengaturan printer**: halaman `/pengaturan` untuk melihat konfigurasi printer, generator isi `.env`, dan tes cetak
+- **Keamanan**: hak akses berbasis role (`role:admin`, `role:admin,manager`), konfirmasi sebelum hapus data, proteksi minimal satu admin, audit log aktivitas, koreksi kas hanya di sesi aktif milik sendiri
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Teknologi yang Dipakai (ringkas)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Laravel 13 (PHP 8.3+) dan PostgreSQL
+- Inertia.js + Svelte 5 + Tailwind CSS 4 (tampilan web modern)
+- Vite (pengelola aset)
+- Printer: mode browser (default) atau ESC/POS via `mike42/escpos-php`
+
+Penjelasan lengkap untuk developer ada di [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md).
