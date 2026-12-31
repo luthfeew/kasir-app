@@ -194,7 +194,7 @@
                                     <input bind:value={editForm.nama_transaksi} class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" placeholder="Nama transaksi" />
                                     <div class="flex gap-2">
                                         <input type="number" min="1" bind:value={editForm.nominal} class="w-1/2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" placeholder="Nominal" />
-                                        <select bind:value={editForm.jenis} class="w-1/2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                                        <select bind:value={editForm.jenis} class="select-field select-field-sm w-1/2">
                                             <option value="keluar">Keluar</option>
                                             <option value="masuk">Masuk</option>
                                         </select>

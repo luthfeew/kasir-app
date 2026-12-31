@@ -18,9 +18,7 @@
     <select
         {name}
         bind:value
-        class="w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 {error
-            ? 'border-rose-400'
-            : 'border-slate-300'}"
+        class="select-field w-full {error ? 'select-field-error' : ''}"
         {...rest}
     >
         <option value="">{placeholder}</option>

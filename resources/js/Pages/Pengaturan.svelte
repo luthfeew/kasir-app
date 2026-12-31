@@ -95,7 +95,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="block">
                     <span class="mb-1.5 block text-sm font-medium text-slate-700">Driver</span>
-                    <select bind:value={driver} class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <select bind:value={driver} class="select-field w-full">
                         <option value="browser">browser (paling mudah, dialog print browser)</option>
                         <option value="escpos">escpos (thermal langsung)</option>
                         <option value="disabled">disabled</option>
@@ -104,7 +104,7 @@
                 {#if driver === 'escpos'}
                     <label class="block">
                         <span class="mb-1.5 block text-sm font-medium text-slate-700">Koneksi</span>
-                        <select bind:value={connection} class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <select bind:value={connection} class="select-field w-full">
                             <option value="windows">Windows (printer di-share)</option>
                             <option value="network">Network (LAN/WiFi, port 9100)</option>
                         </select>
@@ -127,7 +127,7 @@
                 {/if}
                 <label class="block">
                     <span class="mb-1.5 block text-sm font-medium text-slate-700">Lebar kertas (mm)</span>
-                    <select bind:value={paperWidth} class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <select bind:value={paperWidth} class="select-field w-full">
                         <option value={58}>58mm (32 karakter)</option>
                         <option value={80}>80mm (48 karakter)</option>
                     </select>

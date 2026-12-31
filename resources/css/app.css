@@ -23,6 +23,141 @@
     }
 }
 
+@layer components {
+    .select-field {
+        @apply cursor-pointer appearance-none rounded-lg border border-slate-300 bg-white py-2 pr-9 pl-3 text-sm text-slate-800 shadow-sm transition outline-none;
+        @apply hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.65rem center;
+        background-size: 0.95rem 0.95rem;
+        color-scheme: light;
+    }
+
+    .select-field:focus {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    .select-field:disabled {
+        @apply cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400;
+    }
+
+    .select-field-error {
+        @apply border-rose-400 hover:border-rose-400 focus:border-rose-500 focus:ring-rose-500/20;
+    }
+
+    .select-field-sm {
+        @apply rounded-lg py-1.5 pr-8 pl-2.5 text-sm;
+        background-position: right 0.5rem center;
+        background-size: 0.85rem 0.85rem;
+    }
+
+    select.select-field option {
+        padding: 0.5rem 0.75rem;
+        background-color: #ffffff;
+        color: #1e293b;
+        font-size: 0.875rem;
+    }
+
+    select.select-field option:checked {
+        background-color: #ecfdf5;
+        color: #065f46;
+        font-weight: 600;
+    }
+
+    select.select-field option:disabled {
+        color: #94a3b8;
+    }
+
+    select.select-field optgroup {
+        background-color: #f8fafc;
+        color: #475569;
+        font-weight: 600;
+    }
+}
+
+@supports (appearance: base-select) {
+    select.select-field,
+    select.select-field::picker(select) {
+        appearance: base-select;
+    }
+
+    select.select-field,
+    select.select-field:focus {
+        background-image: none;
+        padding-right: 2.25rem;
+    }
+
+    select.select-field-sm,
+    select.select-field-sm:focus {
+        padding-right: 2rem;
+    }
+
+    select.select-field::picker-icon {
+        color: #64748b;
+        font-size: 0.95rem;
+        margin-right: 0.1rem;
+        transition: transform 0.15s ease;
+    }
+
+    select.select-field:focus::picker-icon {
+        color: #10b981;
+    }
+
+    select.select-field:open::picker-icon {
+        transform: rotate(180deg);
+    }
+
+    select.select-field::picker(select) {
+        margin-top: 6px;
+        max-height: 18rem;
+        overflow-y: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #ffffff;
+        padding: 0.375rem;
+        color: #1e293b;
+        box-shadow:
+            0 16px 36px -10px rgb(15 23 42 / 0.2),
+            0 4px 12px -4px rgb(15 23 42 / 0.08);
+    }
+
+    select.select-field option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+    }
+
+    select.select-field option:hover,
+    select.select-field option:focus-visible {
+        background-color: #f1f5f9;
+        color: #0f172a;
+        outline: none;
+    }
+
+    select.select-field option:checked {
+        background-color: #d1fae5;
+        color: #065f46;
+        font-weight: 600;
+    }
+
+    select.select-field option::checkmark {
+        color: #059669;
+        order: -1;
+    }
+
+    select.select-field option:disabled {
+        cursor: not-allowed;
+        color: #94a3b8;
+    }
+}
+
 @media print {
     aside,
     header,

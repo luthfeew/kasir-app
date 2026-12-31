@@ -76,7 +76,7 @@
                 </label>
                 <label class="text-sm text-slate-600">
                     Kategori:
-                    <select bind:value={kategoriId} onchange={muat} class="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                    <select bind:value={kategoriId} onchange={muat} class="select-field select-field-sm ml-1 w-auto">
                         <option value="">Semua Kategori</option>
                         {#each kategoriList as k}
                             <option value={String(k.id)}>{k.nama}</option>
@@ -86,7 +86,7 @@
                 {#if kasirList.length}
                     <label class="text-sm text-slate-600">
                         Kasir:
-                        <select bind:value={kasirId} onchange={muat} class="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                        <select bind:value={kasirId} onchange={muat} class="select-field select-field-sm ml-1 w-auto">
                             <option value="">Semua Kasir</option>
                             {#each kasirList as k (k.id)}
                                 <option value={String(k.id)}>{k.nama}</option>

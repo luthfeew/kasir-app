@@ -463,7 +463,7 @@
                         />
                         <select
                             bind:value={pelangganId}
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                            class="select-field select-field-sm w-full"
                         >
                             <option value="">- Tanpa Pelanggan -</option>
                             {#each pelangganTersaring as pel (pel.id)}
@@ -693,7 +693,7 @@
                                         <select
                                             value={p.metode}
                                             onchange={(e) => ubahMetode(i, e.currentTarget.value)}
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm outline-none focus:border-emerald-500"
+                                            class="select-field select-field-sm w-full"
                                         >
                                             <option value="tunai">Tunai</option>
                                             <option value="qris">QRIS</option>

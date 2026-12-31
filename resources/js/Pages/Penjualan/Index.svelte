@@ -58,13 +58,13 @@
                     class="w-56 rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-500"
                 />
             </div>
-            <select bind:value={status} class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <select bind:value={status} class="select-field">
                 <option value="">Semua Status</option>
                 <option value="selesai">Selesai</option>
                 <option value="pending">Pending</option>
                 <option value="batal">Batal</option>
             </select>
-            <select bind:value={metode} class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <select bind:value={metode} class="select-field">
                 <option value="">Semua Metode</option>
                 <option value="tunai">Tunai</option>
                 <option value="qris">QRIS</option>
@@ -72,7 +72,7 @@
                 <option value="split">Split</option>
             </select>
             {#if isAdmin}
-                <select bind:value={kasirId} class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <select bind:value={kasirId} class="select-field">
                     <option value="">Semua Kasir</option>
                     {#each kasirList as k (k.id)}
                         <option value={String(k.id)}>{k.nama}</option>
