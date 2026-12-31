@@ -2,22 +2,27 @@
 
 namespace Database\Factories;
 
+use App\Models\Transaksi;
+use App\Models\TransaksiDetail;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\TransaksiDetail>
+ * @extends Factory<TransaksiDetail>
  */
 class TransaksiDetailFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
+        $jumlah = $this->faker->numberBetween(1, 5);
+        $harga = $this->faker->numberBetween(1000, 50000);
+
         return [
-            //
+            'transaksi_id' => Transaksi::factory(),
+            'produk_id' => null,
+            'jumlah_beli' => $jumlah,
+            'harga_satuan' => $harga,
+            'harga_total' => $harga * $jumlah,
+            'jumlah_refund' => 0,
         ];
     }
 }

@@ -15,4 +15,9 @@ class Pelanggan extends Model
         'alamat',
         'telepon',
     ];
+
+    public function transaksi()
+    {
+        return $this->hasMany(Transaksi::class);
+    }
 }

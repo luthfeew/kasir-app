@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('nama_transaksi');
             $table->decimal('nominal', 15, 0);
             $table->enum('jenis', ['masuk', 'keluar']);
-            $table->string('catatan')->nullable();           
+            $table->string('catatan')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

@@ -2,125 +2,181 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Produk;
+use App\Models\Sesi;
+use App\Models\Transaksi;
+use App\Models\TransaksiDetail;
+use App\Services\PenjualanService;
+use App\Support\Audit;
+use App\Support\KasirSession;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\PrintController;
-use App\Models\Sesi;
-use App\Models\Kas;
-use App\Models\Transaksi;
-use App\Models\TransaksiDetail;
-use App\Models\Bayar;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public static function cekSesi()
+    public function index(PenjualanService $penjualan): Response
     {
-        // cek apakah user memiliki sesi 'mulai' hari ini
-        $sesi = Sesi::where('user_id', Auth::user()->id)
-            ->where('status', 'mulai')
-            ->whereDate('waktu_mulai', now())
-            ->first();
-        return $sesi;
+        $sesi = KasirSession::current();
+        $privileged = in_array(Auth::user()->role, ['admin', 'manager'], true);
+        $userId = $privileged ? null : Auth::id();
+        $ringkasan = $penjualan->ringkasan(now()->startOfDay(), now()->endOfDay(), $userId);
+        $kemarin = $penjualan->ringkasan(now()->subDay()->startOfDay(), now()->subDay()->endOfDay(), $userId);
+
+        $chart = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i);
+            $r = $penjualan->ringkasan($day->copy()->startOfDay(), $day->copy()->endOfDay(), $userId);
+            $chart[] = [
+                'label' => $day->format('d/m'),
+                'penjualan' => $r['totalPenjualan'],
+                'transaksi' => $r['totalTransaksi'],
+            ];
+        }
+
+        $lowStock = $privileged
+            ? Produk::withSum('inventaris', 'stok')->get()
+                ->filter(fn ($p) => $p->stok_minimum > 0 && (int) ($p->inventaris_sum_stok ?? 0) <= $p->stok_minimum)
+                ->count()
+            : 0;
+
+        return Inertia::render('Dashboard', [
+            'sesi' => $sesi ? [
+                'id' => $sesi->id,
+                'waktu_mulai' => $sesi->waktu_mulai?->format('d-m-Y H:i:s'),
+                'saldo_awal' => (int) $sesi->saldo_awal,
+            ] : null,
+            'ringkasan' => [
+                'totalPenjualan' => $ringkasan['totalPenjualan'],
+                'terimaPembayaran' => $ringkasan['terimaPembayaran'],
+                'totalTransaksi' => $ringkasan['totalTransaksi'],
+                'totalProdukTerjual' => $ringkasan['totalProdukTerjual'],
+                'sumHutang' => $ringkasan['sumHutang'],
+                'kemarinTotalPenjualan' => $kemarin['totalPenjualan'],
+                'kemarinTerimaPembayaran' => $kemarin['terimaPembayaran'],
+                'kemarinTotalTransaksi' => $kemarin['totalTransaksi'],
+                'kemarinSumHutang' => $kemarin['sumHutang'],
+            ],
+            'chart' => $chart,
+            'lowStock' => $lowStock,
+        ]);
     }
 
-    public function index()
+    public function bukaKasir(): Response
     {
-        // panggil fungsi cekSesi()
-        $sesi = $this->cekSesi();
-        return view('home.index', compact('sesi'));
+        return Inertia::render('BukaKasir', [
+            'hasSesi' => (bool) KasirSession::current(),
+        ]);
     }
 
-    public function bukaKasir()
+    public function bukaKasirStore(Request $request): RedirectResponse
     {
-        return view('home.buka-kasir');
-    }
-
-    public function bukaKasirStore(Request $request)
-    {
-        $request->validate([
-            'saldo_awal' => 'required|numeric',
+        $data = $request->validate([
+            'saldo_awal' => 'required|numeric|min:0',
         ]);
 
-        // panggil fungsi cekSesi()
-        $sesi = $this->cekSesi();
-        if (!$sesi) {
-            Sesi::create([
-                'user_id' => Auth::user()->id,
-                'status' => 'mulai',
-                'waktu_mulai' => now(),
-                'waktu_selesai' => now()->endOfDay(),
-                'saldo_awal' => $request->saldo_awal,
-            ]);
-        } else {
+        if (KasirSession::current()) {
             return redirect()->route('dashboard')->with('error', 'Anda sudah membuka kasir.');
         }
+
+        $sesi = Sesi::create([
+            'user_id' => Auth::id(),
+            'status' => 'mulai',
+            'waktu_mulai' => now(),
+            'waktu_selesai' => now()->endOfDay(),
+            'saldo_awal' => $data['saldo_awal'],
+        ]);
+
+        Audit::log('kasir.buka', 'Membuka kasir dengan modal awal Rp '.number_format((int) $data['saldo_awal'], 0, ',', '.'), $sesi, [
+            'saldo_awal' => (int) $data['saldo_awal'],
+        ]);
 
         return redirect()->route('dashboard')->with('success', 'Berhasil membuka kasir.');
     }
 
-    public function tutupKasir()
+    public function tutupKasir(PenjualanService $penjualan): Response|RedirectResponse
     {
-        $sesi = $this->cekSesi();
-        $waktuMulai = Carbon::parse($sesi->waktu_mulai);
-        $waktuSelesai = Carbon::parse($sesi->waktu_selesai);
+        $sesi = KasirSession::current();
 
-        $terimaPembayaran = $this->getTerimaPembayaran($waktuMulai, $waktuSelesai);
-
-        $kasKasir = Kas::where('user_id', Auth::user()->id)
-            ->whereBetween('created_at', [$waktuMulai, $waktuSelesai])
-            ->get();
-        $kasMasuk = $kasKasir->where('jenis', 'masuk')->sum('nominal') + $sesi->saldo_awal;
-        $kasKeluar = $kasKasir->where('jenis', 'keluar')->sum('nominal');
-
-        $saldoAkhir = $terimaPembayaran + $kasMasuk - $kasKeluar;
-
-        return view('home.tutup-kasir', compact('saldoAkhir'));
-    }
-
-    public function tutupKasirStore(Request $request)
-    {
-        $request->validate([
-            'saldo_akhir' => 'required|numeric',
-        ]);
-
-        // panggil fungsi cekSesi()
-        $sesi = $this->cekSesi();
-        if ($sesi) {
-            $sesi->update([
-                'status' => 'selesai',
-                'waktu_selesai' => now(),
-                'saldo_akhir' => $request->saldo_akhir,
-            ]);
-
-            // PRINT_HERE
-            // PrintController::printTutupKasir($sesi->id);
-            try {
-                PrintController::printTutupKasir($sesi->id);
-            } catch (\Throwable $th) {
-                //throw $th;
-            }
-
-        } else {
+        if (! $sesi) {
             return redirect()->route('dashboard')->with('error', 'Anda belum membuka kasir.');
         }
 
-        return redirect()->route('dashboard')->with('success', 'Berhasil menutup kasir.');
+        $waktuMulai = Carbon::parse($sesi->waktu_mulai);
+        $waktuSelesai = now();
+
+        $ringkasan = $penjualan->ringkasan($waktuMulai, $waktuSelesai, Auth::id());
+        $rekap = $penjualan->rekapSesi(Auth::id(), $waktuMulai, $waktuSelesai, $sesi->id);
+
+        $kasMasuk = $rekap['kasMasuk'] + (int) $sesi->saldo_awal;
+        $kasKeluar = $rekap['kasKeluar'];
+        $saldoAkhir = $ringkasan['terimaPembayaran'] + $kasMasuk - $kasKeluar;
+
+        $kasList = $rekap['kas']->map(fn ($k) => [
+            'id' => $k->id,
+            'nama_transaksi' => $k->nama_transaksi,
+            'nominal' => (int) $k->nominal,
+            'jenis' => $k->jenis,
+            'catatan' => $k->catatan,
+            'created_at' => $k->created_at?->format('H:i'),
+        ])->values();
+
+        return Inertia::render('TutupKasir', [
+            'sesi' => [
+                'id' => $sesi->id,
+                'waktu_mulai' => $sesi->waktu_mulai?->format('d-m-Y H:i'),
+                'saldo_awal' => (int) $sesi->saldo_awal,
+            ],
+            'ringkasan' => $ringkasan,
+            'kasMasuk' => $kasMasuk,
+            'kasKeluar' => $kasKeluar,
+            'kasList' => $kasList,
+            'pendingCount' => Transaksi::where('user_id', Auth::id())->where('status', 'pending')->count(),
+            'saldoAkhir' => $saldoAkhir,
+        ]);
     }
 
-    public function getTerimaPembayaran($waktuMulai, $waktuSelesai)
+    public function tutupKasirStore(Request $request): RedirectResponse
     {
-        $transaksiAll = Transaksi::where('status', 'selesai')
-            ->whereBetween('waktu_transaksi', [$waktuMulai, $waktuSelesai])
-            ->get();
+        $data = $request->validate([
+            'saldo_akhir' => 'required|numeric|min:0',
+        ]);
 
-        // totalPenjualan = sum harga_total from transaksi detail table
-        $totalPenjualan = TransaksiDetail::whereIn('transaksi_id', $transaksiAll->where('is_refund', false)->pluck('id'))->sum('harga_total');
+        $sesi = KasirSession::current();
 
-        $sumRefund = TransaksiDetail::whereIn('transaksi_id', $transaksiAll->where('is_refund', true)->pluck('id'))->sum('harga_total');
-        $sumHutang = Bayar::whereIn('transaksi_id', $transaksiAll->where('is_hutang', true)->pluck('id'))->sum('hutang');
-        $terimaPembayaran = $totalPenjualan - $sumRefund - $sumHutang;
+        if (! $sesi) {
+            return redirect()->route('dashboard')->with('error', 'Anda belum membuka kasir.');
+        }
 
-        return $terimaPembayaran;
+        DB::transaction(function () use ($sesi, $data) {
+            // Rapikan transaksi aktif: yang berisi item menjadi pending, yang kosong dihapus.
+            $proses = Transaksi::where('user_id', Auth::id())->where('status', 'proses')->get();
+            foreach ($proses as $t) {
+                if (TransaksiDetail::where('transaksi_id', $t->id)->exists()) {
+                    $t->update(['status' => 'pending']);
+                } else {
+                    $t->forceDelete();
+                }
+            }
+
+            $sesi->update([
+                'status' => 'selesai',
+                'waktu_selesai' => now(),
+                'saldo_akhir' => $data['saldo_akhir'],
+            ]);
+        });
+
+        Audit::log('kasir.tutup', 'Menutup kasir dengan saldo akhir Rp '.number_format((int) $data['saldo_akhir'], 0, ',', '.'), $sesi, [
+            'saldo_akhir' => (int) $data['saldo_akhir'],
+        ]);
+
+        $print = PrintController::printTutupKasir($sesi->id);
+        $print += ['type' => 'tutup_kasir', 'id' => $sesi->id, 'at' => now()->timestamp];
+
+        return redirect()->route('dashboard')->with('success', 'Berhasil menutup kasir.')->with('print', $print);
     }
 }

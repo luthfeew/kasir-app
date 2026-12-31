@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\ProdukKategori;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\ProdukKategori>
+ * @extends Factory<ProdukKategori>
  */
 class ProdukKategoriFactory extends Factory
 {

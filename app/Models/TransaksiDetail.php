@@ -19,15 +19,18 @@ class TransaksiDetail extends Model
         'jumlah_refund',
     ];
 
-    // transaksi_detail punya satu transaksi
+    protected $casts = [
+        'jumlah_beli' => 'integer',
+        'jumlah_refund' => 'integer',
+    ];
+
     public function transaksi()
     {
         return $this->belongsTo(Transaksi::class);
     }
 
-    // transaksi_detail punya satu produk
     public function produk()
     {
-        return $this->belongsTo(Produk::class);
+        return $this->belongsTo(Produk::class)->withTrashed();
     }
 }

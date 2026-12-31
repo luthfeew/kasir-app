@@ -14,17 +14,26 @@ class Inventaris extends Model
         'produk_id',
         'transaksi_id',
         'stok',
+        'alasan',
+        'user_id',
     ];
 
-    // inventaris punya satu produk
+    protected $casts = [
+        'stok' => 'integer',
+    ];
+
     public function produk()
     {
-        return $this->belongsTo(Produk::class);
+        return $this->belongsTo(Produk::class)->withTrashed();
     }
 
-    // inventaris punya satu transaksi
     public function transaksi()
     {
         return $this->belongsTo(Transaksi::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

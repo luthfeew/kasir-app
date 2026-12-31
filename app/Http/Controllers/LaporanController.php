@@ -2,79 +2,162 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Rawilk\Printing\Facades\Printing;
-use Rawilk\Printing\Receipts\ReceiptPrinter;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Auth;
+use App\Models\AuditLog;
 use App\Models\Kas;
 use App\Models\Sesi;
-use App\Models\Transaksi;
-use App\Models\Pelanggan;
-use App\Models\Bayar;
+use App\Models\User;
+use App\Services\PenjualanService;
+use App\Support\Audit;
+use App\Support\KasirSession;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class LaporanController extends Controller
 {
-    public function ringkasanPenjualan()
+    public function ringkasanPenjualan(): Response
     {
-        return view('laporan.ringkasan_penjualan');
+        return Inertia::render('Laporan/RingkasanPenjualan', [
+            'kasirList' => $this->kasirList(),
+        ]);
     }
 
-    public function topReport()
+    public function topReport(): Response
     {
-        return view('laporan.top_report');
+        return Inertia::render('Laporan/TopReport', [
+            'kasirList' => $this->kasirList(),
+        ]);
     }
 
-    public function tutupKasir()
+    public function tutupKasir(): Response
     {
-        return view('laporan.tutup_kasir');
+        return Inertia::render('Laporan/TutupKasir', [
+            'kasirList' => $this->kasirList(),
+        ]);
     }
 
-    public function hutang()
+    private function kasirList()
     {
-        // $transaksiHutang = Transaksi::where('is_hutang', true)->where('is_lunas', false)->get();
-        // transaksi hutang where is_hutang is true and is_lunas is false group by pelanggan_id if exists if not group by nama_pembeli
-        $transaksiHutang = Transaksi::where('is_hutang', true)->where('is_lunas', false)->get()->groupBy(function ($item) {
-            return $item->pelanggan_id ? $item->pelanggan->nama : $item->nama_pembeli;
-        });
-
-        return view('laporan.hutang', compact('transaksiHutang'));
+        return User::orderBy('nama')->get(['id', 'nama', 'role']);
     }
 
-    public function kasKasir()
+    public function hutang(PenjualanService $penjualan): Response
     {
-        // get data sesi where date is today
-        $sesi = Sesi::whereDate('created_at', Carbon::today())->get();
+        return Inertia::render('Laporan/Hutang', [
+            'transaksiHutang' => $penjualan->hutangPerPelanggan(),
+        ]);
+    }
 
-        // if data sesi is empty, return dashboard
-        if ($sesi->isEmpty()) {
-            return redirect()->route('dashboard')->with('error', 'Tidak ada transaksi sesi kasir hari ini');
+    public function audit(Request $request): Response
+    {
+        $logs = AuditLog::with('user')
+            ->latest('id')
+            ->paginate(50)
+            ->withQueryString()
+            ->through(fn ($log) => [
+                'id' => $log->id,
+                'waktu' => $log->created_at?->format('d/m/Y H:i:s'),
+                'user' => $log->user->nama ?? 'Sistem',
+                'aksi' => $log->aksi,
+                'deskripsi' => $log->deskripsi,
+                'data' => $log->data,
+            ]);
+
+        return Inertia::render('Laporan/Audit', [
+            'logs' => $logs,
+        ]);
+    }
+
+    public function kasKasir(): Response|RedirectResponse
+    {
+        $sesi = KasirSession::current();
+
+        if (! $sesi) {
+            $punyaSesiHariIni = Sesi::whereDate('created_at', Carbon::today())
+                ->orWhereDate('waktu_mulai', Carbon::today())
+                ->exists();
+
+            if (! $punyaSesiHariIni) {
+                return redirect()->route('dashboard')->with('error', 'Tidak ada transaksi sesi kasir hari ini');
+            }
         }
 
-        return view('laporan.kas_kasir');
+        $userId = Auth::id();
+        $data = [];
+        $masuk = 0;
+        $keluar = 0;
+
+        if ($sesi) {
+            $kas = Kas::where('user_id', $userId)
+                ->where(function ($q) use ($sesi) {
+                    $q->where('sesi_id', $sesi->id)
+                        ->orWhere(fn ($q2) => $q2->whereNull('sesi_id')->whereBetween('created_at', [$sesi->created_at, now()]));
+                })
+                ->latest('created_at')
+                ->get();
+
+            $data = $kas->map(fn ($k) => [
+                'id' => $k->id,
+                'nama_transaksi' => $k->nama_transaksi,
+                'nominal' => (int) $k->nominal,
+                'jenis' => $k->jenis,
+                'catatan' => $k->catatan,
+                'created_at' => $k->created_at?->format('d/m/Y H:i'),
+            ]);
+
+            $masuk = (int) $kas->where('jenis', 'masuk')->sum('nominal') + (int) $sesi->saldo_awal;
+            $keluar = (int) $kas->where('jenis', 'keluar')->sum('nominal');
+        }
+
+        return Inertia::render('Laporan/KasKasir', [
+            'sesi' => $sesi ? [
+                'id' => $sesi->id,
+                'saldo_awal' => (int) $sesi->saldo_awal,
+                'waktu_mulai' => $sesi->waktu_mulai?->format('d/m/Y H:i'),
+            ] : null,
+            'data' => $data,
+            'masuk' => $masuk,
+            'keluar' => $keluar,
+        ]);
     }
 
-    public function kasKasirCreate()
+    public function kasKasirCreate(): Response|RedirectResponse
     {
-        return view('laporan.kas_kasir-tambah');
+        if (! KasirSession::current()) {
+            return redirect()->route('dashboard')->with('error', 'Anda belum membuka kasir.');
+        }
+
+        return Inertia::render('Laporan/KasKasirCreate');
     }
 
-    public function kasKasirStore(Request $request)
+    public function kasKasirStore(Request $request): RedirectResponse
     {
-        $request->validate([
-            'nama_transaksi' => 'required',
-            'nominal' => 'required|numeric',
-            'jenis' => 'required',
+        $data = $request->validate([
+            'nama_transaksi' => 'required|string|max:255',
+            'nominal' => 'required|numeric|min:1',
+            'jenis' => 'required|in:masuk,keluar',
+            'catatan' => 'nullable|string|max:255',
         ]);
 
-        Kas::create([
-            'nama_transaksi' => $request->nama_transaksi,
-            'catatan' => $request->catatan,
-            'nominal' => $request->nominal,
-            'jenis' => $request->jenis,
-            'user_id' => Auth::user()->id,
+        $sesi = KasirSession::current();
+
+        if (! $sesi) {
+            return redirect()->route('dashboard')->with('error', 'Anda belum membuka kasir.');
+        }
+
+        $kas = Kas::create([
+            'nama_transaksi' => $data['nama_transaksi'],
+            'catatan' => $data['catatan'] ?? null,
+            'nominal' => $data['nominal'],
+            'jenis' => $data['jenis'],
+            'user_id' => Auth::id(),
+            'sesi_id' => $sesi->id,
         ]);
+
+        Audit::log('kas.tambah', "Kas {$kas->jenis} {$kas->nama_transaksi} Rp {$kas->nominal}", $kas);
 
         return redirect()->route('laporan.kas_kasir')->with('success', 'Berhasil menambahkan transaksi kas kasir');
     }

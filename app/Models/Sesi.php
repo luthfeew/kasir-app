@@ -24,7 +24,6 @@ class Sesi extends Model
         'waktu_selesai' => 'datetime',
     ];
 
-    // sesi punya satu user
     public function user()
     {
         return $this->belongsTo(User::class);

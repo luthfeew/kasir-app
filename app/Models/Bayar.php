@@ -12,6 +12,8 @@ class Bayar extends Model
 
     protected $fillable = [
         'transaksi_id',
+        'metode_bayar',
+        'pembayaran',
         'harga_total',
         'bayar',
         'kembalian',
@@ -19,7 +21,11 @@ class Bayar extends Model
         'is_refund',
     ];
 
-    // bayar punya satu transaksi
+    protected $casts = [
+        'is_refund' => 'boolean',
+        'pembayaran' => 'array',
+    ];
+
     public function transaksi()
     {
         return $this->belongsTo(Transaksi::class);

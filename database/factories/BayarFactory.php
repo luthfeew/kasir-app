@@ -2,22 +2,26 @@
 
 namespace Database\Factories;
 
+use App\Models\Bayar;
+use App\Models\Transaksi;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Bayar>
+ * @extends Factory<Bayar>
  */
 class BayarFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
+        $total = $this->faker->numberBetween(5000, 100000);
+
         return [
-            //
+            'transaksi_id' => Transaksi::factory(),
+            'harga_total' => $total,
+            'bayar' => $total,
+            'kembalian' => 0,
+            'hutang' => 0,
+            'is_refund' => false,
         ];
     }
 }
