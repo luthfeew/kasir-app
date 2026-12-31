@@ -35,6 +35,7 @@
     let kodeVoucher = $state('');
     let diskonError = $state('');
     let pelangganCari = $state('');
+    let itemError = $state('');
 
     // Split payment: setiap baris { metode, nominal }
     let payments = $state([{ metode: 'tunai', nominal: '' }]);
@@ -95,18 +96,8 @@
         }
     }
 
-    const cartQty = $derived.by(() => {
-        const map = {};
-        for (const item of transaksi.items ?? []) {
-            map[item.produk_id] = (map[item.produk_id] ?? 0) + item.jumlah_beli;
-        }
-        return map;
-    });
-
-    function sisaStok(p) {
-        return Math.max(0, p.stok - (cartQty[p.id] ?? 0));
-    }
-
+    // Stok di daftar produk sengaja statis (tidak dikurangi isi keranjang secara live).
+    // Validasi stok tetap dilakukan server saat tambah item / bayar.
     const tagihan = $derived(Number(transaksi.total ?? 0));
     const nonTunaiTotal = $derived(
         payments.filter((p) => p.metode !== 'tunai').reduce((s, p) => s + (Number(p.nominal) || 0), 0),
@@ -150,6 +141,7 @@
             '/kasir/diskon',
             { transaksi_id: transaksi.id, diskon_persen: diskonPersen || null, kode_voucher: kodeVoucher || null },
             {
+                only: ['transaksi', 'flash'],
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: () => {
@@ -173,7 +165,7 @@
         const target = exact ?? (produkList.length === 1 ? produkList[0] : null);
         if (target) {
             event.preventDefault();
-            if (sisaStok(target) > 0) kirimItem(target.id, 'tambah');
+            if (target.stok > 0) kirimItem(target.id, 'tambah');
             search = '';
         }
     }
@@ -223,13 +215,21 @@
     ]);
 
     function kirimItem(produkId, aksi, jumlah = null) {
+        itemError = '';
         router.post(
             '/kasir/item',
             { transaksi_id: transaksi.id, produk_id: produkId, aksi, jumlah },
             {
+                only: ['transaksi', 'flash'],
                 preserveScroll: true,
                 preserveState: true,
-                onStart: () => (busy = true),
+                onStart: () => {
+                    busy = true;
+                    itemError = '';
+                },
+                onError: (errors) => {
+                    itemError = Object.values(errors)[0] || 'Stok produk tidak mencukupi.';
+                },
                 onFinish: () => {
                     busy = false;
                 },
@@ -238,23 +238,31 @@
     }
 
     function hapusItem(produkId) {
+        itemError = '';
         router.delete('/kasir/item/' + produkId, {
             data: { transaksi_id: transaksi.id },
+            only: ['transaksi', 'flash'],
             preserveScroll: true,
             preserveState: true,
+            onError: (errors) => {
+                itemError = Object.values(errors)[0] || 'Gagal menghapus item.';
+            },
         });
     }
 
     function setJumlah(item, value, el) {
         const jumlah = Math.max(1, Number(value) || 1);
         if (jumlah === item.jumlah_beli) return;
+        itemError = '';
         router.post(
             '/kasir/item',
             { transaksi_id: transaksi.id, produk_id: item.produk_id, aksi: 'set', jumlah },
             {
+                only: ['transaksi', 'flash'],
                 preserveScroll: true,
                 preserveState: true,
-                onError: () => {
+                onError: (errors) => {
+                    itemError = Object.values(errors)[0] || 'Stok produk tidak mencukupi.';
                     if (el) el.value = item.jumlah_beli;
                 },
             },
@@ -269,13 +277,14 @@
                 nama_pembeli: namaPembeli,
                 pelanggan_id: pelangganId ? Number(pelangganId) : null,
             },
-            { preserveScroll: true, preserveState: true },
+            { only: ['transaksi', 'flash'], preserveScroll: true, preserveState: true },
         );
     }
 
     function submitQuickPelanggan(event) {
         event.preventDefault();
         quickForm.post('/kasir/pelanggan-baru', {
+            only: ['transaksi', 'pelanggan', 'flash'],
             preserveScroll: true,
             onSuccess: () => {
                 quickForm.reset();
@@ -285,7 +294,11 @@
     }
 
     function simpanTransaksi() {
-        router.post('/kasir/simpan/' + transaksi.id, {}, { preserveScroll: true });
+        router.post('/kasir/simpan/' + transaksi.id, {}, {
+            only: ['transaksi', 'transaksiPending', 'transaksiHutang', 'flash'],
+            preserveScroll: true,
+            preserveState: true,
+        });
     }
 
     function batalTransaksi() {
@@ -294,7 +307,9 @@
             '/kasir/hapus/' + transaksi.id,
             { alasan_batal: alasanBatal },
             {
+                only: ['transaksi', 'transaksiPending', 'transaksiHutang', 'flash'],
                 preserveScroll: true,
+                preserveState: true,
                 onSuccess: () => {
                     confirmCancel = false;
                     alasanBatal = '';
@@ -407,17 +422,17 @@
                             type="button"
                             class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-left transition hover:border-emerald-200 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-50"
                             onclick={() => kirimItem(p.id, 'tambah')}
-                            disabled={busy || sisaStok(p) <= 0}
+                            disabled={busy || p.stok <= 0}
                         >
                             <div class="min-w-0">
                                 <div class="truncate text-sm font-medium text-slate-800">{p.nama}</div>
                                 <div class="text-xs text-slate-500">
-                                    {p.sku} · {sisaStok(p) > 0 ? `sisa stok ${sisaStok(p)}` : 'stok di keranjang maksimal'} {p.satuan}
+                                    {p.sku} · stok {p.stok} {p.satuan}
                                 </div>
                             </div>
                             <div class="shrink-0 text-right">
                                 <div class="text-sm font-semibold text-emerald-700">{rupiah(p.harga_jual)}</div>
-                                <div class="text-xs text-slate-400">{sisaStok(p) > 0 ? '+ tambah' : 'maks'}</div>
+                                <div class="text-xs text-slate-400">{p.stok > 0 ? '+ tambah' : 'habis'}</div>
                             </div>
                         </button>
                     {:else}
@@ -438,6 +453,12 @@
                         <div class="text-xs text-slate-500">Kasir: {transaksi.kasir}</div>
                     </div>
                 </div>
+
+                {#if itemError}
+                    <div class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                        {itemError}
+                    </div>
+                {/if}
 
                 {#if !transaksi.pelanggan_id}
                     <div class="mb-3 flex flex-wrap items-end gap-2">
@@ -463,7 +484,7 @@
                         />
                         <select
                             bind:value={pelangganId}
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                            class="select-field select-field-sm w-full"
                         >
                             <option value="">- Tanpa Pelanggan -</option>
                             {#each pelangganTersaring as pel (pel.id)}
@@ -693,7 +714,7 @@
                                         <select
                                             value={p.metode}
                                             onchange={(e) => ubahMetode(i, e.currentTarget.value)}
-                                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm outline-none focus:border-emerald-500"
+                                            class="select-field select-field-sm w-full"
                                         >
                                             <option value="tunai">Tunai</option>
                                             <option value="qris">QRIS</option>
@@ -919,5 +940,6 @@
         </div>
     {/if}
 </AppLayout>
+
 
 

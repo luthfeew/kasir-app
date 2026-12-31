@@ -35,7 +35,7 @@ Bisa, selama sesi kasir yang sama masih aktif. Di halaman **Tutup Kasir** panel 
 Sistem menganggap sesi kemarin masih terbuka. Buka menu **Tutup Kasir** untuk menutup sesi kemarin terlebih dahulu (kemudian buka kasir baru). Atau minta admin memeriksa laporan Tutup Kasir.
 
 **Kenapa stok di daftar produk lebih kecil dari stok fisik gudang?**
-Stok yang ditampilkan di kasir = stok fisik − barang yang sedang ada di transaksi terbuka (`proses`/`pending`) kasir lain/Anda. Ini mencegah dua kasir menjual stok terakhir yang sama.
+Stok yang ditampilkan di kasir = stok fisik − barang yang sedang ada di transaksi terbuka (`proses`/`pending`) kasir lain. Angka di daftar tidak ikut berkurang saat Anda memasukkan item ke keranjang (agar tampilan tidak lag); bila melebihi stok, server menolak dengan pesan "Stok produk tidak mencukupi".
 
 **Kenapa produk tidak muncul di pencarian?**
 Stok tersedia sudah habis (atau tersembunyi karena produk sudah dihapus). Cek di menu **Gudang → Produk** atau **Mutasi Stok**.

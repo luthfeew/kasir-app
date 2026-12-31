@@ -95,7 +95,7 @@
                         <span class="mb-1.5 block text-sm font-medium text-slate-700">Metode Refund</span>
                         <select
                             bind:value={form.metode_refund}
-                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                            class="select-field w-full"
                         >
                             <option value="tunai">Tunai</option>
                             <option value="qris">QRIS</option>
