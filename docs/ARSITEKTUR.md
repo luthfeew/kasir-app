@@ -126,7 +126,8 @@ Semua model uang memakai `decimal(15,0)` (rupiah tanpa sen) dan di-cast/di-map k
 
 ### 4.1 Kapasitas & reservasi stok
 - Stok fisik = `SUM(inventaris.stok)` per produk.
-- Stok tersedia untuk suatu transaksi = stok fisik − qty di transaksi lain berstatus `proses`/`pending`.
+- Stok tersedia untuk suatu transaksi = stok fisik - qty di transaksi lain berstatus `proses`/`pending`.
+- Di UI kasir, angka stok daftar produk bersifat statis (tidak ikut berkurang saat item masuk keranjang) agar tidak lag; validasi stok tetap di server. Aksi keranjang (tambah/kurang/set qty, diskon, pembeli) memakai partial reload Inertia (`only: ['transaksi', 'flash']`) sehingga query berat (`produk`, `pelanggan`, `kategori`, pending, hutang) tidak dihitung ulang.
 - Stok fisik dikurangi saat transaksi **dibayar** (baris inventaris baru dengan `stok = -qty`).
 - Refund menambah baris inventaris `stok = +qty`.
 - Edit stok di form produk / stock opname menambah baris penyesuaian dengan `alasan` & `user_id`.

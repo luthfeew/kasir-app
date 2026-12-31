@@ -71,7 +71,7 @@ Buka menu **Kasir**.
 - Klik produk pada daftar untuk menambahkannya ke keranjang.
 - Bila hanya ada satu produk yang cocok (atau Anda mengetik SKU/nama persis), tekan **Enter** untuk langsung menambah.
 - Gunakan tombol kategori (Semua, Makanan, Minuman, …) untuk mempersempit daftar.
-- Angka **sisa stok** di daftar sudah dikurangi jumlah yang ada di keranjang Anda dan barang di transaksi terbuka kasir lain.
+- Angka **stok** di daftar produk tidak berubah otomatis saat keranjang diisi (sengaja dibuat statis agar halaman kasir tetap cepat). Angka tersebut sudah memperhitungkan barang di transaksi terbuka kasir lain; bila jumlah di keranjang melebihi stok, server akan menolak dengan pesan **Stok produk tidak mencukupi.**
 
 ### 4.2 Mengatur keranjang
 - Tombol **+** / **−** menambah atau mengurangi jumlah.

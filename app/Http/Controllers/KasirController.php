@@ -37,8 +37,10 @@ class KasirController extends Controller
         $transaksiLoad = Transaksi::with(['user', 'pelanggan', 'transaksi_detail.produk'])
             ->findOrFail($transaksi->id);
 
-        $transaksiPending = Transaksi::with(['pelanggan', 'transaksi_detail'])
-            ->where('user_id', $userId)
+        $userIdLoad = $userId;
+
+        $transaksiPending = fn () => Transaksi::with(['pelanggan', 'transaksi_detail'])
+            ->where('user_id', $userIdLoad)
             ->where('status', 'pending')
             ->latest('updated_at')
             ->get()
@@ -50,7 +52,7 @@ class KasirController extends Controller
                 'total' => (int) $t->transaksi_detail->sum('harga_total'),
             ]);
 
-        $transaksiHutang = Transaksi::with(['pelanggan', 'bayar', 'pembayaranHutang'])
+        $transaksiHutang = fn () => Transaksi::with(['pelanggan', 'bayar', 'pembayaranHutang'])
             ->where('is_hutang', true)
             ->where('is_lunas', false)
             ->latest('id')
@@ -70,9 +72,11 @@ class KasirController extends Controller
         $diskon = (int) $transaksiLoad->diskon;
         $diskon = min($diskon, $subtotal);
 
+        // Prop berat dibungkus closure agar tidak dihitung ulang saat partial reload
+        // (mis. saat tambah/kurang qty di keranjang yang hanya butuh prop `transaksi`).
         return Inertia::render('Kasir', [
-            'produk' => $this->produkTersedia($transaksiLoad->id),
-            'voucherList' => Voucher::where('aktif', true)->orderBy('kode')->get(['id', 'kode', 'tipe', 'nilai', 'minimal_belanja']),
+            'produk' => fn () => $this->produkTersedia($transaksiLoad->id),
+            'voucherList' => fn () => Voucher::where('aktif', true)->orderBy('kode')->get(['id', 'kode', 'tipe', 'nilai', 'minimal_belanja']),
             'transaksi' => [
                 'id' => $transaksiLoad->id,
                 'kode' => $transaksiLoad->kode,
@@ -95,8 +99,8 @@ class KasirController extends Controller
                 'subtotal' => $subtotal,
                 'total' => max(0, $subtotal - $diskon),
             ],
-            'pelanggan' => Pelanggan::orderBy('nama')->get(['id', 'nama']),
-            'kategori' => ProdukKategori::orderBy('urutan')->get(['id', 'nama']),
+            'pelanggan' => fn () => Pelanggan::orderBy('nama')->get(['id', 'nama']),
+            'kategori' => fn () => ProdukKategori::orderBy('urutan')->get(['id', 'nama']),
             'transaksiPending' => $transaksiPending,
             'transaksiHutang' => $transaksiHutang,
         ]);
